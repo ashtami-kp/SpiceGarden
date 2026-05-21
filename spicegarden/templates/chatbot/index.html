@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Spice Garden Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+    body { font-family: 'Poppins', sans-serif; }
+    #chat::-webkit-scrollbar { width: 4px; }
+    #chat::-webkit-scrollbar-thumb { background: #b91c1c; border-radius: 10px; }
+    .bubble-in { animation: slideIn 0.3s ease; }
+    @keyframes slideIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-red-950 to-orange-950 h-screen flex flex-col">
+ 
+  <!-- Header -->
+  <div class="bg-red-900 text-white px-6 py-4 flex items-center gap-3 shadow-lg border-b-2 border-orange-500">
+    <div class="text-2xl">🌶️</div>
+    <div>
+      <h1 class="text-lg font-semibold">Spice Garden Assistant</h1>
+      <p class="text-xs text-orange-300">Always here to help • Mon-Fri 11am–10pm</p>
+    </div>
+    <span class="ml-auto bg-green-400 text-green-900 text-xs px-3 py-1 rounded-full font-medium">● Online</span>
+  </div>
+ 
+  <!-- Chat Area -->
+  <div id="chat" class="flex-1 overflow-y-auto px-4 py-6 space-y-4"></div>
+ 
+  <!-- Typing indicator -->
+  <div id="typing" class="hidden px-4 pb-2">
+    <div class="flex gap-1 bg-red-900 border border-orange-700 rounded-2xl rounded-bl-none px-4 py-3 w-fit shadow">
+      <span class="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style="animation-delay:0s"></span>
+      <span class="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style="animation-delay:0.15s"></span>
+      <span class="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style="animation-delay:0.3s"></span>
+    </div>
+  </div>
+ 
+  <!-- Input Area -->
+  <div class="bg-red-900 border-t border-orange-700 px-4 py-3 flex gap-3 items-center">
+    <input id="msg"
+      class="flex-1 border border-orange-600 rounded-full px-5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 bg-red-950 text-orange-100 placeholder-orange-400"
+      placeholder="Ask about menu, hours, bookings..."/>
+    <button onclick="send()"
+      class="bg-orange-600 hover:bg-orange-500 text-white px-5 py-2.5 rounded-full text-sm font-medium shadow">
+      Send 🌶️
+    </button>
+  </div>
+ 
+<script>
+  const chat = document.getElementById('chat');
+  const typing = document.getElementById('typing');
+ 
+  addBubble("🌶️ Welcome to Spice Garden! I can help with our menu, hours, reservations, and more. What can I get you?", 'bot');
+ 
+  function addBubble(text, who) {
+    const wrap = document.createElement('div');
+    wrap.className = `flex ${who === 'user' ? 'justify-end' : 'justify-start'} bubble-in`;
+    wrap.innerHTML = `
+      <div class="${who === 'user'
+        ? 'bg-orange-600 text-white rounded-2xl rounded-br-none'
+        : 'bg-red-900 text-orange-100 border border-orange-700 rounded-2xl rounded-bl-none'
+      } px-4 py-2.5 max-w-xs text-sm leading-relaxed shadow">${text}</div>`;
+    chat.appendChild(wrap);
+    chat.scrollTop = chat.scrollHeight;
+  }
+ 
+  async function send() {
+    const input = document.getElementById('msg');
+    const msg = input.value.trim();
+    if (!msg) return;
+ 
+    addBubble(msg, 'user');
+    input.value = '';
+    typing.classList.remove('hidden');
+    chat.scrollTop = chat.scrollHeight;
+ 
+    try {
+      const res = await fetch('/chat/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+      });
+      const data = await res.json();
+      typing.classList.add('hidden');
+      addBubble(data.reply, 'bot');
+    } catch {
+      typing.classList.add('hidden');
+      addBubble("Sorry, something went wrong. Please try again.", 'bot');
+    }
+  }
+ 
+  document.getElementById('msg').addEventListener('keydown', e => {
+    if (e.key === 'Enter') send();
+  });
+</script>
+</body>
+</html>
